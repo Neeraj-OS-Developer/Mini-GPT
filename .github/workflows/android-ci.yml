@@ -1,0 +1,191 @@
+name: PureAI Android CI
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "21"
+  ANDROID_PLATFORM: "platforms;android-37.0"
+  ANDROID_PLATFORM_FALLBACK: "platforms;android-37"
+  ANDROID_BUILD_TOOLS: "build-tools;37.0.0"
+
+jobs:
+  build-and-test:
+    name: Test & Build APK (API 37 / JDK 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          verify-signature: true
+
+      - name: Set up Android SDK (latest cmdline-tools)
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Accept Android SDK licenses & install API 37 + Build-Tools 37.0.0
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          if sdkmanager --list | grep -q "${ANDROID_PLATFORM}"; then
+            sdkmanager --install "${ANDROID_PLATFORM}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+          else
+            sdkmanager --install "${ANDROID_PLATFORM_FALLBACK}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+          fi
+          echo "Installed SDK components:"
+          ls -la "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+
+      - name: Ensure debug.keystore exists for debugConfig signing
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -storetype PKCS12 \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Setup Gradle (wrapper 9.3.1 + enhanced cache)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: enhanced
+          validate-wrappers: true
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests (BPE, KV-cache, Backprop, .ai v2)
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PureAI-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PureAI-unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
+
+  release-build:
+    name: Build Signed Release (tags / manual)
+    needs: build-and-test
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check if release signing secrets are configured
+        id: check_secrets
+        shell: bash
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets not set — skipping signed release build."
+          fi
+
+      - name: Set up Temurin JDK 21
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          verify-signature: true
+
+      - name: Set up Android SDK
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android API 37 & Build-Tools 37.0.0
+        if: steps.check_secrets.outputs.ready == 'true'
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          if sdkmanager --list | grep -q "${ANDROID_PLATFORM}"; then
+            sdkmanager --install "${ANDROID_PLATFORM}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+          else
+            sdkmanager --install "${ANDROID_PLATFORM_FALLBACK}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+          fi
+
+      - name: Decode upload keystore
+        if: steps.check_secrets.outputs.ready == 'true'
+        shell: bash
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/my-upload-key.jks"
+          echo "KEYSTORE_PATH=${{ github.workspace }}/my-upload-key.jks" >> "$GITHUB_ENV"
+
+      - name: Setup Gradle
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: enhanced
+
+      - name: Grant execute permission for gradlew
+        if: steps.check_secrets.outputs.ready == 'true'
+        run: chmod +x gradlew
+
+      - name: Build Signed Release APK & AAB
+        if: steps.check_secrets.outputs.ready == 'true'
+        run: ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+
+      - name: Upload Release artifacts
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PureAI-release-artifacts
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Clean up decoded keystore
+        if: always()
+        run: rm -f "${{ github.workspace }}/my-upload-key.jks"
