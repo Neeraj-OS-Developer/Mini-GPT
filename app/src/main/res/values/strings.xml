@@ -1,0 +1,87 @@
+<resources>
+    <string name="app_name">PureAI</string>
+
+    <!-- Navigation -->
+    <string name="nav_chat">Chat</string>
+    <string name="nav_train">Brain Lab</string>
+    <string name="nav_brain">Storage</string>
+
+    <!-- Common -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_close">Close</string>
+
+    <!-- Chat Screen -->
+    <string name="chat_new_session">New Chat</string>
+    <string name="chat_history_title">Chat History</string>
+    <string name="chat_input_hint">Message PureAI…</string>
+    <string name="chat_send_cd">Send message</string>
+    <string name="chat_stop_cd">Stop generation</string>
+    <string name="chat_controls_title">Sampling Controls</string>
+    <string name="chat_empty_title">PureAI Engine Ready</string>
+    <string name="chat_empty_subtitle">100% on-device Decoder-Only Transformer written from scratch in Kotlin. Send a message or train your brain in Brain Lab.</string>
+    <string name="chat_learn_toggle">Learn from chat</string>
+    <string name="chat_regenerate">Regenerate</string>
+    <string name="chat_feed_to_training">Add to Training</string>
+    <string name="chat_delete_session_title">Delete chat thread?</string>
+    <string name="chat_delete_session_body">This permanently removes the selected conversation from local storage. Your AI weights remain untouched.</string>
+    <string name="chat_clear_all_title">Clear all chat history?</string>
+    <string name="chat_clear_all_body">This wipes every saved chat thread from the device database without modifying your trained model weights.</string>
+    <string name="chat_no_history">No saved chats yet.</string>
+    <string name="chat_temp_label">Temperature</string>
+    <string name="chat_max_tokens_label">Max New Tokens</string>
+    <string name="chat_topk_label">Top-K</string>
+    <string name="chat_topp_label">Top-P</string>
+    <string name="chat_rep_penalty_label">Repetition Penalty</string>
+    <string name="chat_prompt_mode_label">Prompt Mode</string>
+    <string name="chat_context_label">Context Window</string>
+
+    <!-- Train Screen -->
+    <string name="train_title">Brain Lab</string>
+    <string name="train_corpus_label">Training Corpus</string>
+    <string name="train_corpus_hint">Paste conversational examples, stories, facts, or Q&amp;A pairs…</string>
+    <string name="train_load_txt">Load .txt</string>
+    <string name="train_load_starter">Load Starter</string>
+    <string name="train_config_title">Hyperparameters</string>
+    <string name="train_preset_label">Model Size Preset</string>
+    <string name="train_tokenizer_label">Tokenization Mode</string>
+    <string name="train_lr_schedule_label">LR Schedule</string>
+    <string name="train_batch_size_label">Batch Size</string>
+    <string name="train_dropout_label">Dropout</string>
+    <string name="train_epochs_label">Epochs</string>
+    <string name="train_lr_label">Peak Learning Rate</string>
+    <string name="train_start">Start Training</string>
+    <string name="train_pause">Pause</string>
+    <string name="train_resume">Resume</string>
+    <string name="train_stop">Stop</string>
+    <string name="train_save_weights">Save Weights</string>
+    <string name="train_reset_brain">Reset Brain</string>
+    <string name="train_export_dataset">Export Dataset (.ai)</string>
+    <string name="train_dashboard_title">Live Training Telemetry</string>
+    <string name="train_sample_output">Live Sample Output</string>
+    <string name="train_reset_dialog_title">Wipe &amp; Reset Brain?</string>
+    <string name="train_reset_dialog_body">Re-initializes all transformer weights with fresh random values and clears AdamW optimizer state for the selected preset.</string>
+
+    <!-- Brain & Storage Screen -->
+    <string name="brain_title">Brain &amp; Storage</string>
+    <string name="brain_arch_title">Architecture Inspector</string>
+    <string name="brain_viz_title">Interpretability &amp; Weights</string>
+    <string name="brain_attention_title">Causal Attention Heatmap</string>
+    <string name="brain_viz_hint">Type any sentence to inspect tokens, attention &amp; probs…</string>
+    <string name="brain_io_title">Import / Export (.ai)</string>
+    <string name="brain_export_full">Export Full Brain (.ai)</string>
+    <string name="brain_import_file">Import .ai File</string>
+    <string name="brain_recent_files">Recent .ai Activity</string>
+    <string name="brain_danger_title">Danger Zone</string>
+    <string name="brain_clear_chats">Clear All Chat History</string>
+    <string name="brain_delete_weights">Delete Saved Weights</string>
+    <string name="brain_factory_reset">Full Factory Reset</string>
+    <string name="brain_import_dialog_title">Import .ai Package</string>
+    <string name="brain_replace_brain">Replace Current Brain</string>
+    <string name="brain_append_dataset">Append Training Data</string>
+    <string name="brain_factory_reset_title">Full Factory Reset?</string>
+    <string name="brain_factory_reset_body">Deletes all chat threads, saved weights, optimizer state, recent file history, and restores the starter brain.</string>
+</resources>

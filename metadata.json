@@ -1,0 +1,6 @@
+{
+  "name": "PureAI",
+  "description": "Self-contained on-device AI engine and chat app featuring a Decoder-Only Transformer written from scratch in pure Kotlin math, with live training, backpropagation, AdamW optimization, Room chat history, and custom .ai file import/export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
