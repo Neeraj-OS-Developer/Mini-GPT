@@ -17,9 +17,9 @@ concurrency:
 
 env:
   JAVA_VERSION: "21"
-  ANDROID_PLATFORM: "platforms;android-37.0"
-  ANDROID_PLATFORM_FALLBACK: "platforms;android-37"
-  ANDROID_BUILD_TOOLS: "build-tools;37.0.0"
+  ANDROID_PLATFORM_VER: "37.0"
+  ANDROID_PLATFORM_FALLBACK_VER: "37"
+  ANDROID_BUILD_TOOLS_VER: "37.0.0"
 
 jobs:
   build-and-test:
@@ -43,14 +43,30 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Accept Android SDK licenses & install API 37 + Build-Tools 37.0.0
+      - name: Install Android API 37 & Build-Tools 37.0.0
         shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          if sdkmanager --list | grep -q "${ANDROID_PLATFORM}"; then
-            sdkmanager --install "${ANDROID_PLATFORM}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+          if command -v android >/dev/null 2>&1; then
+            echo "Using Android CLI (android sdk)"
+            AVAILABLE=$(android --sdk="$ANDROID_HOME" sdk list --all "platforms/*" 2>&1 || true)
+            if printf '%s\n' "$AVAILABLE" | grep -q "platforms/android-${ANDROID_PLATFORM_VER}"; then
+              TARGET_PLATFORM="platforms/android-${ANDROID_PLATFORM_VER}"
+            else
+              TARGET_PLATFORM="platforms/android-${ANDROID_PLATFORM_FALLBACK_VER}"
+            fi
+            android --sdk="$ANDROID_HOME" sdk install "$TARGET_PLATFORM" "build-tools/${ANDROID_BUILD_TOOLS_VER}" "platform-tools"
           else
-            sdkmanager --install "${ANDROID_PLATFORM_FALLBACK}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+            echo "Using legacy sdkmanager (with pipefail-safe license acceptance)"
+            set +o pipefail
+            yes | sdkmanager --licenses > /dev/null || true
+            set -o pipefail
+            AVAILABLE=$(sdkmanager --list 2>&1 || true)
+            if printf '%s\n' "$AVAILABLE" | grep -q "platforms;android-${ANDROID_PLATFORM_VER}"; then
+              TARGET_PLATFORM="platforms;android-${ANDROID_PLATFORM_VER}"
+            else
+              TARGET_PLATFORM="platforms;android-${ANDROID_PLATFORM_FALLBACK_VER}"
+            fi
+            sdkmanager --install "$TARGET_PLATFORM" "build-tools;${ANDROID_BUILD_TOOLS_VER}" "platform-tools"
           fi
           echo "Installed SDK components:"
           ls -la "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
@@ -147,11 +163,27 @@ jobs:
         if: steps.check_secrets.outputs.ready == 'true'
         shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          if sdkmanager --list | grep -q "${ANDROID_PLATFORM}"; then
-            sdkmanager --install "${ANDROID_PLATFORM}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+          if command -v android >/dev/null 2>&1; then
+            echo "Using Android CLI (android sdk)"
+            AVAILABLE=$(android --sdk="$ANDROID_HOME" sdk list --all "platforms/*" 2>&1 || true)
+            if printf '%s\n' "$AVAILABLE" | grep -q "platforms/android-${ANDROID_PLATFORM_VER}"; then
+              TARGET_PLATFORM="platforms/android-${ANDROID_PLATFORM_VER}"
+            else
+              TARGET_PLATFORM="platforms/android-${ANDROID_PLATFORM_FALLBACK_VER}"
+            fi
+            android --sdk="$ANDROID_HOME" sdk install "$TARGET_PLATFORM" "build-tools/${ANDROID_BUILD_TOOLS_VER}" "platform-tools"
           else
-            sdkmanager --install "${ANDROID_PLATFORM_FALLBACK}" "${ANDROID_BUILD_TOOLS}" "platform-tools"
+            echo "Using legacy sdkmanager (with pipefail-safe license acceptance)"
+            set +o pipefail
+            yes | sdkmanager --licenses > /dev/null || true
+            set -o pipefail
+            AVAILABLE=$(sdkmanager --list 2>&1 || true)
+            if printf '%s\n' "$AVAILABLE" | grep -q "platforms;android-${ANDROID_PLATFORM_VER}"; then
+              TARGET_PLATFORM="platforms;android-${ANDROID_PLATFORM_VER}"
+            else
+              TARGET_PLATFORM="platforms;android-${ANDROID_PLATFORM_FALLBACK_VER}"
+            fi
+            sdkmanager --install "$TARGET_PLATFORM" "build-tools;${ANDROID_BUILD_TOOLS_VER}" "platform-tools"
           fi
 
       - name: Decode upload keystore
